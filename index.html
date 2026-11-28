@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salmans Restaurant – EOD Summary</title>
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: 'Libre Franklin', sans-serif;
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh;
+            background:
+                radial-gradient(ellipse at 12% 8%, rgba(215,163,74,0.30) 0%, transparent 34%),
+                radial-gradient(ellipse at 88% 78%, rgba(185,130,47,0.24) 0%, transparent 38%),
+                linear-gradient(135deg, #111214 0%, #282117 45%, #171513 72%, #3a2a16 100%);
+            background-size: 100% 100%;
+            animation: none;
+        }
+        body::before {
+            content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3col filter='url(%23noiseFilter)'/%3e%3cfilter id='noiseFilter'%3e%3cfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3'/%3e%3c/filter%3e%3c/svg%3e");
+            opacity: 0.15; z-index: -1; pointer-events: none;
+        }
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .admin-panel {
+            background: rgba(19,19,18,0.94);
+            backdrop-filter: blur(15px);
+            width: 100%; max-width: 480px;
+            padding: 30px;
+            border-radius: 24px;
+            border: 1px solid rgba(215,163,74,0.72);
+            margin-bottom: 30px;
+            color: #fff;
+            box-shadow: 0 20px 45px rgba(0,0,0,0.48), 0 0 28px rgba(215,163,74,0.10);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            margin-bottom: 24px;
+            min-height: 120px;
+        }
+        .panel-header h2 { margin: 4px 0 0; letter-spacing: 1px; font-size: 0.85rem; color: #e0ad55; text-align: center; }
+        .brand-lockup { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; width: 100%; }
+        .brand-lockup img { width: 112px; max-height: 92px; height: auto; object-fit: contain; border-radius: 6px; display: block; }
+        .panel-header .settings-btn { position: absolute; top: 0; right: 0; }
+        @media (max-width: 520px) {
+            .admin-panel { padding: 20px; }
+            .panel-header { min-height: 112px; }
+            .brand-lockup img { width: 96px; max-height: 80px; }
+            .panel-header .settings-btn { padding: 7px 9px; font-size: 0.65rem; }
+        }
+
+        .settings-btn {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: 0.2s;
+        }
+        .settings-btn:hover { background: rgba(255,255,255,0.25); }
+
+        .settings-panel {
+            display: none;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 14px;
+            padding: 18px 20px;
+            margin-bottom: 20px;
+        }
+        .settings-panel.open { display: block; }
+        .settings-panel h3 {
+            margin: 0 0 14px 0;
+            font-size: 0.75rem;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .toggle-row label {
+            font-size: 0.8rem;
+            color: #ddd;
+            font-weight: 700;
+            text-transform: uppercase;
+            flex: 1;
+        }
+        .toggle {
+            position: relative;
+            width: 42px; height: 22px;
+        }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #555; border-radius: 22px;
+            transition: 0.3s;
+        }
+        .slider:before {
+            position: absolute; content: "";
+            height: 16px; width: 16px;
+            left: 3px; bottom: 3px;
+            background: white; border-radius: 50%;
+            transition: 0.3s;
+        }
+        input:checked + .slider { background: #d7a34a; }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+        }
+        label {
+            font-size: 0.75rem;
+            color: #ccc;
+            text-transform: uppercase;
+            font-weight: 700;
+            flex: 1;
+        }
+        input[type="number"], input[type="text"], input[type="date"], select {
+            background: #fff;
+            border: none;
+            color: #000;
+            padding: 10px;
+            border-radius: 8px;
+            width: 140px;
+            text-align: right;
+            font-weight: bold;
+            font-family: 'Libre Franklin', sans-serif;
+        }
+        input[type="date"] {
+            text-align: left;
+            width: 140px;
+        }
+        input.desc {
+            width: 100%;
+            text-align: left;
+            margin-top: 5px;
+            font-weight: normal;
+            font-size: 0.8rem;
+        }
+        .field-row.hidden { display: none; }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 25px;
+        }
+        button {
+            padding: 15px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 900;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.3s;
+            font-family: 'Libre Franklin', sans-serif;
+        }
+        .dl-btn { background: #d7a34a; color: #17191b; grid-column: span 2; }
+        .pr-btn { background: #f5f0e6; color: #17191b; }
+        .cl-btn { background: #e74c3c; color: #fff; }
+
+        .designer-credit {
+            margin-top: 15px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.6);
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        #receipt {
+            background: #fff;
+            width: 80mm;
+            padding: 25px;
+            color: #000;
+            box-sizing: border-box;
+            border: 2px solid #000;
+            display: block;
+        }
+        .header {
+            text-align: center;
+            border-bottom: 5px solid #b9822f;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .res-name { font-size: 22px; font-weight: 900; }
+        .item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .total-box {
+            border-top: 4px solid #b9822f;
+            margin-top: 15px;
+            padding-top: 10px;
+            font-size: 26px;
+            font-weight: 900;
+            display: flex;
+            justify-content: space-between;
+        }
+        .ref-box {
+            margin-top: 20px;
+            border-top: 2px dashed #000;
+            padding-top: 15px;
+        }
+        .exp-desc {
+            font-size: 13px;
+            font-style: italic;
+            color: #000;
+            margin-top: -5px;
+            margin-bottom: 10px;
+            display: block;
+        }
+        .r-hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="admin-panel">
+    <div class="panel-header">
+        <div class="brand-lockup"><img src="https://salmansrestaurant.co.uk/wp-content/uploads/2024/12/Salaman_logo.png" alt="Salmans Restaurant logo"><h2>SALMANS RESTAURANT</h2></div>
+        <button class="settings-btn" onclick="toggleSettings()">⚙ Settings</button>
+    </div>
+
+    <!-- SETTINGS PANEL -->
+    <div class="settings-panel" id="settingsPanel">
+        <h3>Toggle Platforms</h3>
+        <div class="toggle-row">
+            <label>Cash</label>
+            <label class="toggle"><input type="checkbox" id="tog-cash" checked onchange="applyToggles()"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+            <label>Card</label>
+            <label class="toggle"><input type="checkbox" id="tog-card" checked onchange="applyToggles()"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+            <label>Web</label>
+            <label class="toggle"><input type="checkbox" id="tog-web" checked onchange="applyToggles()"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+            <label>Just Eat</label>
+            <label class="toggle"><input type="checkbox" id="tog-je" checked onchange="applyToggles()"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+            <label>Uber Eats</label>
+            <label class="toggle"><input type="checkbox" id="tog-ue" checked onchange="applyToggles()"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+            <label>Deliveroo</label>
+            <label class="toggle"><input type="checkbox" id="tog-dr" checked onchange="applyToggles()"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+            <label>Expenses</label>
+            <label class="toggle"><input type="checkbox" id="tog-exp" checked onchange="applyToggles()"><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+            <label>Till Left</label>
+            <label class="toggle"><input type="checkbox" id="tog-till" checked onchange="applyToggles()"><span class="slider"></span></label>
+        </div>
+    </div>
+
+    <!-- DATE PICKER — manual date selection -->
+    <div class="row">
+        <label>Date</label>
+        <input type="date" id="i-date" oninput="update()">
+    </div>
+
+    <div style="margin: 12px 0; height: 1px; background: rgba(255,255,255,0.2);"></div>
+
+    <!-- SALES FIELDS -->
+    <div class="field-row" id="field-cash"><div class="row"><label>Cash</label><input type="number" id="i-cash" oninput="update()"></div></div>
+    <div class="field-row" id="field-card"><div class="row"><label>Card</label><input type="number" id="i-card" oninput="update()"></div></div>
+    <div class="field-row" id="field-web"><div class="row"><label>Web</label><input type="number" id="i-web" oninput="update()"></div></div>
+    <div class="field-row" id="field-je"><div class="row"><label>Just Eat</label><input type="number" id="i-je" oninput="update()"></div></div>
+    <div class="field-row" id="field-ue"><div class="row"><label>Uber Eats</label><input type="number" id="i-ue" oninput="update()"></div></div>
+    <div class="field-row" id="field-dr"><div class="row"><label>Deliveroo</label><input type="number" id="i-dr" oninput="update()"></div></div>
+
+    <div style="margin: 20px 0; height: 1px; background: rgba(255,255,255,0.2);"></div>
+
+    <div class="field-row" id="field-exp">
+        <div class="row"><label>Expenses</label><input type="number" id="i-exp" oninput="update()"></div>
+        <div class="row" style="margin-top:-10px;"><label></label><input type="text" id="i-exp-desc" class="desc" placeholder="Expense description..." oninput="update()"></div>
+    </div>
+    <div class="field-row" id="field-cashout"><div class="row"><label>Cash Out</label><input type="number" id="i-cashout" oninput="cashOutChanged()"></div></div>
+<div class="field-row" id="field-till"><div class="row"><label>Till Left</label><input type="number" id="i-till" oninput="update()"></div></div>
+
+
+    <div class="btn-group">
+        <button class="dl-btn" onclick="downloadImage()">Download JPEG</button>
+        <button class="pr-btn" onclick="printReceipt()">Print Receipt</button>
+        <button class="cl-btn" onclick="clearAll()">Reset Form</button>
+    </div>
+
+    <div class="designer-credit">DESIGNED BY YAMIN</div>
+</div>
+
+<!-- RECEIPT -->
+<div id="receipt">
+    <div class="header">
+        <div class="res-name">SALMANS RESTAURANT</div>
+        <div id="r-date" style="font-weight:700;margin-top:5px;">DATE: --/--/----</div>
+    </div>
+
+    <div class="item" id="rl-cash"><span>CASH SALES</span><span id="r-cash">£0.00</span></div>
+    <div class="item" id="rl-card"><span>CARD SALES</span><span id="r-card">£0.00</span></div>
+    <div class="item" id="rl-web"><span>WEB SALES</span><span id="r-web">£0.00</span></div>
+    <div class="item" id="rl-je"><span>JUST EAT</span><span id="r-je">£0.00</span></div>
+    <div class="item" id="rl-ue"><span>UBER EATS</span><span id="r-ue">£0.00</span></div>
+    <div class="item" id="rl-dr"><span>DELIVEROO</span><span id="r-dr">£0.00</span></div>
+
+    <div class="total-box">
+        <span>TOTAL</span>
+        <span id="r-total">£0.00</span>
+    </div>
+
+    <div class="ref-box">
+        <div class="item" id="rl-exp"><span>EXPENSES</span><span id="r-exp">£0.00</span></div>
+        <span id="r-exp-desc" class="exp-desc"></span>
+        <div class="item" id="rl-cashout"><span>CASH OUT</span><span id="r-cashout">£0.00</span></div>
+<div class="item" id="rl-till"><span>TILL LEFT</span><span id="r-till">£0.00</span></div>
+    </div>
+
+    <p style="text-align:center;font-size:11px;margin-top:30px;font-weight:900;border-top:1px solid #000;padding-top:10px;">
+        *** END OF SUMMARY ***
+    </p>
+</div>
+
+<script>
+    // ============================================================
+    //  PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
+    // ============================================================
+    var SHEET_URL = 'https://script.google.com/macros/s/AKfycbzURgg28CX7ANZGnHE37Gt1mhEoAOXki_1hcnPktF1f4slVG9OMfcGfUWXeyk5MtR_d3Q/exec';
+    // ============================================================
+
+    var salesKeys = ['cash','card','web','je','ue','dr'];
+    var cashOutManual=false;
+
+    // Set today's date as default on load
+    window.onload = function() {
+        var today = new Date();
+        var yyyy  = today.getFullYear();
+        var mm    = String(today.getMonth() + 1).padStart(2, '0');
+        var dd    = String(today.getDate()).padStart(2, '0');
+        document.getElementById('i-date').value = yyyy + '-' + mm + '-' + dd;
+        update();
+    };
+
+    function toggleSettings() {
+        document.getElementById('settingsPanel').classList.toggle('open');
+    }
+
+    function isOn(k) {
+        var el = document.getElementById('tog-' + k);
+        return el ? el.checked : true;
+    }
+
+    function applyToggles() {
+        ['cash','card','web','je','ue','dr','exp','till'].forEach(function(k) {
+            var on = isOn(k);
+            var f  = document.getElementById('field-' + k);
+            var r  = document.getElementById('rl-' + k);
+            if (f) f.classList.toggle('hidden', !on);
+            if (r) r.classList.toggle('r-hidden', !on);
+            if (!on) {
+                var inp = document.getElementById('i-' + k);
+                if (inp) inp.value = '';
+            }
+        });
+        update();
+    }
+
+    function getSelectedDate() {
+        // Returns yyyy-MM-dd from the date picker
+        // Falls back to today if nothing selected
+        var val = document.getElementById('i-date').value;
+        if (val) return val;
+        var d = new Date();
+        return d.getFullYear() + '-'
+            + String(d.getMonth() + 1).padStart(2, '0') + '-'
+            + String(d.getDate()).padStart(2, '0');
+    }
+
+    function formatDateForReceipt(dateStr) {
+        // Converts yyyy-MM-dd to dd/mm/yyyy for the receipt display
+        if (!dateStr) return '--/--/----';
+        var parts = dateStr.split('-');
+        if (parts.length !== 3) return '--/--/----';
+        return parts[2] + '/' + parts[1] + '/' + parts[0];
+    }
+
+    function cashOutChanged(){cashOutManual=true;update();}
+
+    function update() {
+        var totals = 0;
+
+        salesKeys.forEach(function(k) {
+            var val = isOn(k) ? (parseFloat(document.getElementById('i-' + k).value) || 0) : 0;
+            document.getElementById('r-' + k).innerText = '£' + val.toFixed(2);
+            totals += val;
+        });
+
+        ['exp','till'].forEach(function(k) {
+            var val = isOn(k) ? (parseFloat(document.getElementById('i-' + k).value) || 0) : 0;
+            document.getElementById('r-' + k).innerText = '£' + val.toFixed(2);
+        });
+
+        document.getElementById('r-total').innerText = '£' + totals.toFixed(2);
+        document.getElementById('r-date').innerText  = 'DATE: ' + formatDateForReceipt(getSelectedDate());
+
+        var desc = document.getElementById('i-exp-desc').value;
+        document.getElementById('r-exp-desc').innerText = desc ? '(' + desc + ')' : '';
+        var cash=(parseFloat(document.getElementById('i-cash').value)||0);
+        var expenses=(parseFloat(document.getElementById('i-exp').value)||0);
+        var autoCashOut=cash-expenses;
+        var input=document.getElementById('i-cashout');
+        if(input.value===''){cashOutManual=false;}
+        if(!cashOutManual){input.value=autoCashOut.toFixed(2);}
+        var val=parseFloat(input.value);
+        if(isNaN(val)){val=autoCashOut;}
+        document.getElementById('r-cashout').innerText='£'+val.toFixed(2);
+    }
+
+    // Silent background save. Google Apps Script must be deployed as a Web App
+    // with access set to Anyone, and SHEET_URL must be that deployment's /exec URL.
+    function sendToSheet() {
+        try {
+            if (!SHEET_URL || !/\/exec(?:$|\?)/.test(SHEET_URL)) return;
+
+            var payload = {
+                action: 'save',
+                date: getSelectedDate(),
+                cash: isOn('cash') ? (parseFloat(document.getElementById('i-cash').value) || 0) : 0,
+                card: isOn('card') ? (parseFloat(document.getElementById('i-card').value) || 0) : 0,
+                web: isOn('web') ? (parseFloat(document.getElementById('i-web').value) || 0) : 0,
+                justeat: isOn('je') ? (parseFloat(document.getElementById('i-je').value) || 0) : 0,
+                ubereats: isOn('ue') ? (parseFloat(document.getElementById('i-ue').value) || 0) : 0,
+                deliveroo: isOn('dr') ? (parseFloat(document.getElementById('i-dr').value) || 0) : 0,
+                custom: 0,
+                expenses: isOn('exp') ? (parseFloat(document.getElementById('i-exp').value) || 0) : 0,
+                notes: document.getElementById('i-exp-desc').value || '',
+                total: parseFloat(document.getElementById('r-total').innerText.replace('£', '').replace(/,/g, '')) || 0
+            };
+
+            // Apps Script accepts JSON from e.postData.contents even when sent as text/plain.
+            // Keep it fire-and-forget so syncing does not interrupt printing.
+            fetch(SHEET_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                redirect: 'follow',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload),
+                keepalive: true
+            }).catch(function (err) {
+                // Deliberately silent as requested; inspect browser console if debugging.
+                console.error('Salmans Sheets sync failed:', err);
+            });
+        } catch (err) {
+            console.error('Salmans Sheets sync failed:', err);
+        }
+    }
+
+    function printReceipt() {
+        sendToSheet(); // Silent background sync; printing continues immediately.
+
+        var content = document.getElementById('receipt').innerHTML;
+        var win = window.open('', '', 'height=600,width=400');
+        win.document.write('<html><head><title>Print</title>');
+        win.document.write('<style>');
+        win.document.write('body{font-family:sans-serif;padding:20px;}');
+        win.document.write('.header{text-align:center;border-bottom:3px solid #000;padding-bottom:10px;margin-bottom:15px;}');
+        win.document.write('.res-name{font-size:20px;font-weight:bold;}');
+        win.document.write('.item{display:flex;justify-content:space-between;margin:5px 0;font-size:14px;font-weight:bold;}');
+        win.document.write('.total-box{border-top:3px solid #000;margin-top:10px;padding-top:10px;font-size:20px;font-weight:bold;display:flex;justify-content:space-between;}');
+        win.document.write('.ref-box{margin-top:15px;border-top:1px dashed #000;padding-top:10px;}');
+        win.document.write('.exp-desc{font-size:12px;font-style:italic;}');
+        win.document.write('.r-hidden{display:none!important;}');
+        win.document.write('</style></head><body>');
+        win.document.write(content);
+        win.document.write('</body></html>');
+        win.document.close();
+        win.focus();
+        win.onload = function() { win.print(); win.close(); };
+        setTimeout(function() { try { win.print(); win.close(); } catch(e) {} }, 600);
+    }
+
+    function downloadImage() {
+        sendToSheet(); // Also sync silently when exporting the receipt.
+        html2canvas(document.querySelector('#receipt'), { scale: 3 }).then(function(canvas) {
+            var link = document.createElement('a');
+            link.download = 'SALMANS_RESTAURANT_' + getSelectedDate() + '_Summary.jpg';
+            link.href = canvas.toDataURL('image/jpeg', 1.0);
+            link.click();
+        }).catch(function(err) {
+            console.error('JPEG export failed:', err);
+            alert('Could not create the JPEG. Please try again.');
+        });
+    }
+
+    function clearAll() {
+        document.querySelectorAll('input[type="number"], input[type="text"]').forEach(function(i) { i.value = ''; });
+        // Reset date to today
+        var today = new Date();
+        document.getElementById('i-date').value = today.getFullYear() + '-'
+            + String(today.getMonth() + 1).padStart(2, '0') + '-'
+            + String(today.getDate()).padStart(2, '0');
+        update();
+    }
+</script>
+</body>
+</html>
