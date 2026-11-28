@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delivery Charges</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#211A13;--brown:#382A1B;--bronze:#75501F;--gold:#C18B35;--warm:#E0AE55;--panel:#141414;--tx2:#C5C0B8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+#bg{position:fixed;inset:0;z-index:-1;background:
+radial-gradient(circle at 20% 30%,rgba(224,174,85,.30),transparent 42%),
+radial-gradient(circle at 80% 20%,rgba(117,80,31,.55),transparent 46%),
+radial-gradient(circle at 60% 85%,rgba(193,139,53,.24),transparent 42%),
+radial-gradient(circle at 8% 92%,rgba(56,42,27,.95),transparent 52%),var(--bg);
+background-size:200% 200%,220% 220%,240% 240%,200% 200%,100% 100%;animation:flow 45s ease-in-out infinite alternate}
+@keyframes flow{0%{background-position:0% 0%,100% 0%,50% 100%,0% 100%,0 0}100%{background-position:100% 100%,0% 100%,100% 0%,100% 0%,0 0}}
+@media(prefers-reduced-motion:reduce){#bg{animation:none}}
+h1,h2,.brand b{font-family:'Cormorant Garamond',Georgia,serif;color:var(--warm);font-weight:700;margin:0}
+h1{font-size:2rem}h2{font-size:1.4rem;margin-bottom:10px}
+header{background:#050505;border-bottom:1px solid var(--bronze);padding:10px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:12px}.brand b{font-size:1.6rem}.brand img{height:40px;width:40px;object-fit:contain;border-radius:8px}
+#st{font-size:.85rem;color:var(--warm)}#st.bad{color:#ff8a78}
+nav{display:flex;gap:6px;padding:10px 16px;background:rgba(5,5,5,.6);border-bottom:1px solid var(--bronze);overflow-x:auto}
+nav button{background:none;border:1px solid transparent;color:var(--tx2);padding:8px 18px;border-radius:10px;cursor:pointer;font:inherit}
+nav button.on{background:linear-gradient(90deg,var(--bronze),var(--brown));color:var(--warm);border-color:var(--gold)}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.mut{color:var(--tx2);margin:2px 0 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.card,.pn{background:rgba(20,20,20,.93);border:1px solid var(--bronze);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.card{padding:14px}.card span{color:var(--tx2);font-size:.85rem;display:block}.card b{font:700 1.7rem 'Cormorant Garamond',Georgia,serif;color:var(--warm)}
+.pn{padding:18px;margin-bottom:16px}
+.fl{display:flex;flex-direction:column;gap:4px;margin:8px 0;color:var(--tx2);font-size:.9rem}.row{display:flex;gap:10px}.row .fl{flex:1}
+input,select{background:#0c0c0c;color:#fff;border:1px solid var(--bronze);border-radius:8px;padding:10px;font:inherit;width:100%}
+input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--warm);box-shadow:0 0 0 2px rgba(224,174,85,.35)}
+.top input[type=date]{width:auto}
+.b{background:var(--brown);color:#fff;border:1px solid var(--bronze);padding:10px 16px;border-radius:9px;cursor:pointer;font:inherit}
+.b:hover{border-color:var(--warm)}.b.p{background:linear-gradient(135deg,var(--gold),var(--bronze));border-color:var(--warm);font-weight:600}
+.b.sm{padding:3px 10px;font-size:.82rem;margin-right:4px}.b.d:hover{border-color:#e06a5a;color:#e06a5a}
+.tb{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.res{min-height:28px;color:var(--warm);font-weight:700;margin:6px 0}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid rgba(117,80,31,.55);white-space:nowrap}th{color:var(--gold);font-size:.85rem}
+tr.gt td{color:var(--warm);font-weight:700;font-size:1.05rem}
+.empty{color:var(--tx2);padding:14px;text-align:center}
+.warn{background:#3b1a14;border:1px solid #e06a5a;border-radius:12px;padding:12px;margin-bottom:14px}
+#toast{position:fixed;right:14px;bottom:14px;z-index:60;display:flex;flex-direction:column;gap:8px}
+.t{background:#141414;border:1px solid var(--gold);border-left:4px solid var(--warm);padding:10px 14px;border-radius:10px}.t.err{border-color:#e06a5a;color:#ff8a78}
+@media print{#bg,header,nav,.noprint,.b{display:none!important}body{background:#fff;color:#000}.pn,.card{background:#fff;border-color:#999;box-shadow:none}h1,h2,.card b,tr.gt td{color:#000}th,td{color:#000}}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<header><div class="brand"><span id="lg"></span><b id="bn"></b></div><span id="st"></span></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<div id="toast"></div>
+<script>
+'use strict';
+const KEY='dcms_simple_v1',$=s=>document.querySelector(s);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const def=()=>({s:{biz:'Delivery Charges',rate:900,defPc:null,logo:''},rests:['Restaurant A','Restaurant B','Restaurant C'].map(n=>({id:uid(),name:n})),pcs:[],shifts:[],orders:[]});
+let ok=true;
+function load(){try{localStorage.setItem('_t','1');localStorage.removeItem('_t')}catch(e){ok=false;return def()}
+ try{const j=JSON.parse(localStorage.getItem(KEY)),d=def();if(j&&j.s)return{...d,...j,s:{...d.s,...j.s}}}catch(e){}return def()}
+let D=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D));ok=true}catch(e){ok=false}stat()}
+function stat(){const e=$('#st');e.textContent=ok?'✓ Saved on this device':'⚠ Not saving';e.className=ok?'':'bad'}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const G=p=>(p<0?'-':'')+'£'+(Math.abs(p)/100).toFixed(2),pen=v=>Math.round(parseFloat(v)*100),sum=(a,k)=>a.reduce((t,x)=>t+x[k],0);
+const hm=m=>Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m';
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const fd=d=>d.split('-').reverse().join('/');
+const fdl=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const rn=id=>(D.rests.find(r=>r.id===id)||{name:'Removed restaurant'}).name;
+const norm=s=>String(s).replace(/\s+/g,'').toUpperCase();
+function toast(m,t){const e=document.createElement('div');e.className='t '+(t||'');e.textContent=m;$('#toast').appendChild(e);setTimeout(()=>e.remove(),3500)}
+function dl(n,t,y){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:y}));a.download=n;a.click()}
+function table(h,rows,empty){return rows.length?`<div class="tw"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr${r.gt?' class="gt"':''}>${(r.gt?r.c:r).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`:`<div class="empty">${empty}</div>`}
+
+/* Calculation engine: wages pooled per day and split equally; postcode charges stay with own restaurant */
+function split(t,n){const b=Math.floor(t/n),r=t%n;return Array.from({length:n},(_,i)=>b+(i<r?1:0))}
+function calc(from,to){const ids=D.rests.map(r=>r.id),rows={};ids.forEach(i=>rows[i]={w:0,p:0,q:0});
+ const sh=D.shifts.filter(s=>s.date>=from&&s.date<=to),od=D.orders.filter(o=>o.date>=from&&o.date<=to);
+ [...new Set(sh.map(s=>s.date))].forEach(d=>split(sum(sh.filter(s=>s.date===d),'wages'),ids.length).forEach((v,i)=>rows[ids[i]].w+=v));
+ od.forEach(o=>{rows[o.rid]=rows[o.rid]||{w:0,p:0,q:0};rows[o.rid].p+=o.total;rows[o.rid].q+=o.qty});
+ const wages=sum(sh,'wages'),pc=sum(od,'total');
+ return{sh,od,rows,ids:Object.keys(rows),hrs:sum(sh,'mins'),wages,pc,qty:sum(od,'qty'),total:wages+pc}}
+const rt=(c,i)=>c.rows[i].w+c.rows[i].p;
+function outward(p){p=norm(p);return /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(p)?p.slice(0,-3):p}
+function pcFind(p){const o=outward(p);if(!o)return null;const h=D.pcs.find(x=>norm(x.code)===o);return h?{area:o,charge:h.charge,listed:true}:{area:o,charge:D.s.defPc,listed:false}}
+function shiftCalc(a,b){if(!a||!b)return{err:'Enter the start and finish times.'};const t=x=>{const p=x.split(':');return p[0]*60+ +p[1]};
+ let m=t(b)-t(a);if(m===0)return{err:'Start and finish cannot be the same.'};const over=m<0;if(over)m+=1440;return{mins:m,over}}
+
+/* ---------- App shell ---------- */
+const S={page:'home',date:iso(new Date())},E={s:null,o:null};
+const H={from:iso(new Date(new Date().getFullYear(),new Date().getMonth(),1)),to:iso(new Date())};
+const P={};
+function go(p){S.page=p;render();scrollTo(0,0)}
+function render(){
+ $('#nav').innerHTML=[['home','Home'],['history','History'],['settings','Settings']].map(n=>`<button class="${n[0]===S.page?'on':''}" onclick="go('${n[0]}')">${n[1]}</button>`).join('');
+ $('#bn').textContent=D.s.biz;$('#lg').innerHTML=D.s.logo?`<img src="${D.s.logo}" alt="">`:'';stat();
+ $('#main').innerHTML=(ok?'':'<div class="warn"><b>Your browser is blocking saving.</b> Download this file and open it straight from your computer or phone in Chrome or Safari (not inside a preview window or private tab). Until then, use Settings → Export backup.</div>')+P[S.page]();
+ if(P[S.page+'Init'])P[S.page+'Init']()}
+
+/* ---------- Home ---------- */
+P.home=()=>`<div class="top"><div><h1>Today's delivery costs</h1><p class="mut" id="dl"></p></div><input type="date" id="dt" value="${S.date}" aria-label="Date"></div>
+<div class="two">
+<section class="pn"><h2>Add hours</h2>
+ <label class="fl">Driver name<input id="hn" list="dn" autocomplete="off" placeholder="e.g. John"><datalist id="dn">${[...new Set(D.shifts.map(s=>s.name))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
+ <div class="row"><label class="fl">Start<input type="time" id="hs"></label><label class="fl">Finish<input type="time" id="he"></label></div>
+ <div class="res" id="hr"></div>
+ <div class="tb"><button class="b p" id="hc">Calculate</button><button class="b" id="hv">Save shift</button><button class="b" id="hx" hidden>Cancel edit</button></div></section>
+<section class="pn"><h2>Add postcode orders</h2>
+ <label class="fl">Restaurant<select id="or">${D.rests.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select></label>
+ <div class="row"><label class="fl">Postcode<input id="op" placeholder="TR14 8AB" autocomplete="off"></label><label class="fl">Orders<input type="number" id="oq" min="1" step="1" value="1"></label></div>
+ <div class="res" id="orr"></div>
+ <div class="tb"><button class="b p" id="ov">Add orders</button><button class="b" id="ox" hidden>Cancel edit</button></div></section>
+</div><div id="out"></div>`;
+P.homeInit=()=>{
+ $('#dt').onchange=e=>{if(e.target.value){S.date=e.target.value;clearS();clearO();refresh()}};
+ $('#hc').onclick=()=>{const r=shiftCalc($('#hs').value,$('#he').value);$('#hr').textContent=r.err||`${(r.mins/60).toFixed(2)} h × ${G(E.s?D.shifts.find(x=>x.id===E.s).rate:D.s.rate)} = ${G(Math.round(r.mins*(E.s?D.shifts.find(x=>x.id===E.s).rate:D.s.rate)/60))}${r.over?' (after midnight)':''}`};
+ $('#hv').onclick=saveShift;$('#hx').onclick=clearS;$('#ov').onclick=saveOrder;$('#ox').onclick=clearO;
+ ['op','oq','or'].forEach(i=>$('#'+i).oninput=ordPreview);refresh()};
+function clearS(){E.s=null;['hn','hs','he'].forEach(i=>$('#'+i).value='');$('#hr').textContent='';$('#hv').textContent='Save shift';$('#hx').hidden=true}
+function clearO(){E.o=null;$('#op').value='';$('#oq').value=1;$('#orr').textContent='';$('#ov').textContent='Add orders';$('#ox').hidden=true}
+function saveShift(){const name=$('#hn').value.trim();if(!name)return toast('Enter the driver name.','err');
+ const r=shiftCalc($('#hs').value,$('#he').value);if(r.err)return toast(r.err,'err');
+ const old=E.s&&D.shifts.find(x=>x.id===E.s),rate=old?old.rate:D.s.rate,wages=Math.round(r.mins*rate/60);
+ const rec={id:old?old.id:uid(),date:S.date,name,start:$('#hs').value,end:$('#he').value,mins:r.mins,rate,wages};
+ if(old)Object.assign(old,rec);else D.shifts.push(rec);save();const w=G(wages);clearS();refresh();toast('Shift saved: '+name+' '+w)}
+function ordCalc(){const p=$('#op').value.trim(),q=Number($('#oq').value);
+ if(!p)return{err:'Enter the postcode.'};if(!Number.isInteger(q)||q<1)return{err:'Orders must be a whole number, 1 or more.'};
+ const f=pcFind(p);if(!f)return{err:'Enter a valid postcode.'};const old=E.o&&D.orders.find(x=>x.id===E.o);
+ const ch=old&&old.area===f.area?old.charge:f.charge;
+ if(ch==null)return{err:'No charge set for '+f.area+'. Add it in Settings first.'};return{f,q,ch,total:q*ch}}
+function ordPreview(){const r=ordCalc();$('#orr').textContent=r.err||`${r.f.area}${r.f.listed?'':' (default charge)'}: ${r.q} × ${G(r.ch)} = ${G(r.total)}`}
+function saveOrder(){const r=ordCalc();if(r.err)return toast(r.err,'err');const old=E.o&&D.orders.find(x=>x.id===E.o);
+ const rec={id:old?old.id:uid(),date:S.date,rid:$('#or').value,postcode:$('#op').value.trim(),area:r.f.area,listed:r.f.listed,qty:r.q,charge:r.ch,total:r.total};
+ if(old)Object.assign(old,rec);else D.orders.push(rec);save();clearO();refresh();toast('Orders saved: '+G(rec.total))}
+function editShift(id){const s=D.shifts.find(x=>x.id===id);E.s=id;$('#hn').value=s.name;$('#hs').value=s.start;$('#he').value=s.end;$('#hv').textContent='Update shift';$('#hx').hidden=false;scrollTo(0,0);$('#hc').click()}
+function editOrder(id){const o=D.orders.find(x=>x.id===id);E.o=id;$('#or').value=o.rid;$('#op').value=o.postcode;$('#oq').value=o.qty;$('#ov').textContent='Update orders';$('#ox').hidden=false;scrollTo(0,0);ordPreview()}
+function delShift(id){if(confirm('Delete this shift?')){D.shifts=D.shifts.filter(x=>x.id!==id);save();refresh()}}
+function delOrder(id){if(confirm('Delete this order entry?')){D.orders=D.orders.filter(x=>x.id!==id);save();refresh()}}
+function refresh(){const c=calc(S.date,S.date);$('#dl').textContent=fdl(S.date);
+ const btn=(n,id)=>`<button class="b sm" onclick="edit${n}('${id}')">Edit</button><button class="b sm d" onclick="del${n}('${id}')">Delete</button>`;
+ $('#out').innerHTML=`<div class="cards">${[['Driver hours',hm(c.hrs)],['Driver wages',G(c.wages)],['Postcode charges',G(c.pc)],['Total to pay',G(c.total)]].map(x=>`<div class="card"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
+ <section class="pn"><h2>What each restaurant owes</h2>${table(['Restaurant','Shared wages','Own postcode charges','Total payable'],[...c.ids.map(i=>[esc(rn(i)),G(c.rows[i].w),G(c.rows[i].p),'<b style="color:var(--warm)">'+G(rt(c,i))+'</b>']),{gt:1,c:['All restaurants',G(c.wages),G(c.pc),G(c.total)]}],'')}
+ <p class="mut">Driver wages are split equally between the restaurants. Postcode charges are never shared.</p></section>
+ <section class="pn"><h2>Hours worked</h2>${table(['Driver','Start','Finish','Hours','Calculation','Wages',''],c.sh.map(s=>[esc(s.name),s.start,s.end,hm(s.mins),(s.mins/60).toFixed(2)+' h × '+G(s.rate),G(s.wages),btn('Shift',s.id)]),'No hours added for this date yet.')}</section>
+ <section class="pn"><h2>Postcode orders</h2>${table(['Restaurant','Postcode','Orders','Price each','Total',''],c.od.map(o=>[esc(rn(o.rid)),esc(o.postcode),o.qty,G(o.charge),G(o.total),btn('Order',o.id)]),'No postcode orders for this date yet.')}</section>`}
+
+/* ---------- History ---------- */
+const days=()=>[...new Set([...D.shifts,...D.orders].map(x=>x.date))].filter(d=>d>=H.from&&d<=H.to).sort().reverse();
+P.history=()=>{const t=calc(H.from,H.to),ds=days();
+ return `<div class="top"><div><h1>History</h1><p class="mut">${fd(H.from)} to ${fd(H.to)}</p></div><div class="tb noprint"><input type="date" value="${H.from}" onchange="H.from=this.value;render()" style="width:auto"><input type="date" value="${H.to}" onchange="H.to=this.value;render()" style="width:auto"><button class="b" onclick="csv()">Export CSV</button><button class="b" onclick="print()">Print</button></div></div>
+ <div class="cards">${[['Hours',hm(t.hrs)],['Driver wages',G(t.wages)],['Postcode charges',G(t.pc)],['Total',G(t.total)]].map(x=>`<div class="card"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
+ <section class="pn"><h2>Each restaurant, this period</h2>${table(['Restaurant','Shared wages','Orders','Postcode charges','Total payable'],t.ids.map(i=>[esc(rn(i)),G(t.rows[i].w),t.rows[i].q,G(t.rows[i].p),'<b style="color:var(--warm)">'+G(rt(t,i))+'</b>']),'')}</section>
+ <section class="pn"><h2>Day by day</h2>${table(['Date','Hours','Wages',...t.ids.map(i=>esc(rn(i))),'Postcode','Total',''],ds.map(d=>{const c=calc(d,d);return[fd(d),hm(c.hrs),G(c.wages),...t.ids.map(i=>G(c.rows[i]?rt(c,i):0)),G(c.pc),G(c.total),`<button class="b sm" onclick="S.date='${d}';go('home')">Open</button><button class="b sm d" onclick="delDay('${d}')">Delete</button>`]}),'No records in this period.')}</section>`};
+function delDay(d){if(confirm('Delete ALL hours and orders for '+fd(d)+'?')){D.shifts=D.shifts.filter(s=>s.date!==d);D.orders=D.orders.filter(o=>o.date!==d);save();render()}}
+function csv(){const q=x=>'"'+String(x).replace(/"/g,'""')+'"',p=v=>(v/100).toFixed(2),t=calc(H.from,H.to);
+ const l=[['Restaurant','Shared wages','Postcode orders','Postcode charges','Total'],...t.ids.map(i=>[rn(i),p(t.rows[i].w),t.rows[i].q,p(t.rows[i].p),p(rt(t,i))]),[],['Date','Hours','Wages','Postcode charges','Total'],...days().reverse().map(d=>{const c=calc(d,d);return[d,(c.hrs/60).toFixed(2),p(c.wages),p(c.pc),p(c.total)]})];
+ dl('report_'+H.from+'_to_'+H.to+'.csv','\ufeff'+l.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')}
+
+/* ---------- Settings ---------- */
+P.settings=()=>`<div class="top"><h1>Settings</h1></div>
+<section class="pn"><h2>Hourly rate</h2><div class="two"><label class="fl">Driver hourly rate (£)<input id="sr" type="number" min="0" step="0.01" value="${(D.s.rate/100).toFixed(2)}"></label>
+<label class="fl">Business name<input id="sn" value="${esc(D.s.biz)}"></label></div>
+<p class="mut">A new rate applies to hours you add from now on. Past shifts keep the rate they were saved with.</p><button class="b p" onclick="saveSet()">Save</button></section>
+<section class="pn"><h2>Restaurant names</h2><div class="two">${D.rests.map((r,i)=>`<label class="fl">Restaurant ${i+1}<input class="rnm" data-id="${r.id}" value="${esc(r.name)}"></label>`).join('')}</div><button class="b p" onclick="saveRests()">Save names</button></section>
+<section class="pn"><h2>Postcode charges (per order)</h2>
+<div class="row"><label class="fl">Postcode<input id="pc" placeholder="TR14"></label><label class="fl">Charge (£)<input id="pg" type="number" min="0" step="0.01"></label></div>
+<button class="b p" onclick="addPc()">Add postcode</button>
+<label class="fl" style="margin-top:14px">Default charge for other postcodes (£, blank = none)<input id="sp" type="number" min="0" step="0.01" value="${D.s.defPc==null?'':(D.s.defPc/100).toFixed(2)}" onchange="saveDef(this.value)"></label>
+${table(['Postcode','Charge',''],D.pcs.slice().sort((a,b)=>a.code.localeCompare(b.code)).map(p=>[p.code,G(p.charge),`<button class="b sm" onclick="editPc('${p.id}')">Edit</button><button class="b sm d" onclick="delPc('${p.id}')">Delete</button>`]),'No postcode charges yet.')}</section>
+<section class="pn"><h2>Logo and backup</h2><label class="fl">Business logo<input type="file" accept="image/*" onchange="logo(this.files[0])"></label>
+<div class="tb">${D.s.logo?'<button class="b" onclick="D.s.logo=\'\';save();render()">Remove logo</button>':''}<button class="b p" onclick="dl('delivery-backup-'+iso(new Date())+'.json',JSON.stringify(D),'application/json')">Export backup</button>
+<button class="b" onclick="$('#imp').click()">Import backup</button><input id="imp" type="file" accept=".json" hidden onchange="imp(this.files[0]);this.value=''"><button class="b d" onclick="clr()">Clear all data</button></div></section>`;
+function saveSet(){const r=pen($('#sr').value),n=$('#sn').value.trim();if(isNaN(r)||r<0)return toast('Enter a valid hourly rate.','err');if(!n)return toast('Enter a business name.','err');D.s.rate=r;D.s.biz=n;save();render();toast('Saved')}
+function saveRests(){const v=[...document.querySelectorAll('.rnm')];if(v.some(i=>!i.value.trim()))return toast('Names cannot be empty.','err');v.forEach(i=>D.rests.find(r=>r.id===i.dataset.id).name=i.value.trim());save();render();toast('Names saved')}
+function addPc(){const c=norm($('#pc').value),g=pen($('#pg').value);if(!/^[A-Z]{1,2}\d[A-Z\d]?$/.test(c))return toast('Enter a postcode area such as TR14.','err');if(isNaN(g)||g<0)return toast('Enter a valid charge.','err');
+ if(D.pcs.some(p=>norm(p.code)===c))return toast(c+' already exists. Use Edit.','err');D.pcs.push({id:uid(),code:c,charge:g});save();render();toast(c+' added')}
+function editPc(id){const p=D.pcs.find(x=>x.id===id),v=prompt('New charge per order in £ for '+p.code,(p.charge/100).toFixed(2));if(v===null)return;const g=pen(v);if(isNaN(g)||g<0)return toast('Enter a valid charge.','err');p.charge=g;save();render()}
+function delPc(id){if(confirm('Delete this postcode charge? Past orders keep their charge.')){D.pcs=D.pcs.filter(p=>p.id!==id);save();render()}}
+function saveDef(v){if(v===''){D.s.defPc=null}else{const g=pen(v);if(isNaN(g)||g<0)return toast('Enter a valid charge.','err');D.s.defPc=g}save();toast('Saved')}
+function logo(f){if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,256/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);D.s.logo=c.toDataURL('image/png');save();render()};im.onerror=()=>toast('Not a usable image.','err');im.src=fr.result};fr.readAsDataURL(f)}
+function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result),I=Number.isInteger;
+ if(!(j&&j.s&&Array.isArray(j.rests)&&j.rests.length&&Array.isArray(j.pcs)&&Array.isArray(j.shifts)&&Array.isArray(j.orders)&&j.shifts.every(s=>s.id&&s.date&&I(s.wages)&&I(s.mins))&&j.orders.every(o=>o.id&&o.date&&I(o.total)&&I(o.qty))&&j.pcs.every(p=>p.id&&p.code&&I(p.charge))&&j.rests.every(x=>x.id&&x.name)))throw 0;
+ if(confirm('Replace ALL current data with this backup?')){const d=def();D={...d,...j,s:{...d.s,...j.s}};save();render();toast('Backup restored')}}catch(e){toast('Not a valid backup. Nothing was changed.','err')}};r.readAsText(f)}
+function clr(){if(prompt('This deletes everything. Type DELETE to continue.')==='DELETE'){D=def();save();render();toast('All data cleared')}}
+render();
+</script>
+</body>
+</html>
