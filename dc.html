@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Delivery Charges</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#211A13;--brown:#382A1B;--bronze:#75501F;--gold:#C18B35;--warm:#E0AE55;--panel:#141414;--tx2:#C5C0B8}
@@ -49,7 +50,27 @@ tr.gt td{color:var(--warm);font-weight:700;font-size:1.05rem}
 .warn{background:#3b1a14;border:1px solid #e06a5a;border-radius:12px;padding:12px;margin-bottom:14px}
 #toast{position:fixed;right:14px;bottom:14px;z-index:60;display:flex;flex-direction:column;gap:8px}
 .t{background:#141414;border:1px solid var(--gold);border-left:4px solid var(--warm);padding:10px 14px;border-radius:10px}.t.err{border-color:#e06a5a;color:#ff8a78}
-@media print{#bg,header,nav,.noprint,.b{display:none!important}body{background:#fff;color:#000}.pn,.card{background:#fff;border-color:#999;box-shadow:none}h1,h2,.card b,tr.gt td{color:#000}th,td{color:#000}}
+.time-btn{display:block;text-align:left;background:#0c0c0c;color:#fff;border:1px solid var(--bronze);border-radius:8px;padding:10px;font:inherit;width:100%;cursor:pointer}.time-btn:focus{outline:none;border-color:var(--warm);box-shadow:0 0 0 2px rgba(224,174,85,.35)}
+#timeModal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;padding:14px}
+#timeModal.show{display:flex}
+.time-dialog{width:min(380px,100%);background:#18120d;border:1px solid var(--gold);border-radius:18px;padding:18px;box-shadow:0 20px 60px #000}
+.time-dialog h2{margin:0;font-size:1.25rem}.time-dialog .mut{font-size:.85rem}
+.time-display{text-align:center;font:700 2.6rem/1.1 'Cormorant Garamond',Georgia,serif;color:var(--warm);margin:10px 0 6px;letter-spacing:1px}
+.time-heads,.time-wheels{display:grid;grid-template-columns:1fr 1fr .8fr;gap:6px}
+.time-heads span{text-align:center;color:var(--gold);font-size:.75rem;text-transform:uppercase;letter-spacing:.08em}
+.time-wheels{position:relative;height:220px;margin:6px 0 14px;background:#0b0b0b;border:1px solid var(--bronze);border-radius:12px;overflow:hidden}
+.time-wheels::before{content:'';position:absolute;left:6px;right:6px;top:88px;height:44px;border-radius:10px;background:rgba(193,139,53,.2);border:1px solid var(--gold);pointer-events:none;z-index:0}
+.time-wheels::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(#0b0b0b 0,rgba(11,11,11,0) 38%,rgba(11,11,11,0) 62%,#0b0b0b 100%)}
+.time-col{position:relative;z-index:1;height:220px;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;-webkit-overflow-scrolling:touch;outline:none}
+.time-col::-webkit-scrollbar{display:none}
+.time-col:focus-visible{box-shadow:inset 0 0 0 2px var(--warm)}
+.time-col .pad{height:88px}
+.time-col .it{height:44px;line-height:44px;text-align:center;scroll-snap-align:center;font-size:1.35rem;color:#8d8578;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.time-col .it.sel{color:var(--warm);font-weight:700;font-size:1.65rem}
+.time-col .it.dis{opacity:.22;cursor:not-allowed}
+.time-dialog .tb{justify-content:flex-end}
+@media(max-width:480px){.time-display{font-size:2.3rem}}
+@media print{#timeModal,#bg,header,nav,.noprint,.b{display:none!important}body{background:#fff;color:#000}.pn,.card{background:#fff;border-color:#999;box-shadow:none}h1,h2,.card b,tr.gt td{color:#000}th,td{color:#000}}
 </style>
 </head>
 <body>
@@ -58,6 +79,7 @@ tr.gt td{color:var(--warm);font-weight:700;font-size:1.05rem}
 <nav id="nav"></nav>
 <main id="main"></main>
 <div id="toast"></div>
+<div id="timeModal" aria-hidden="true"><div class="time-dialog" role="dialog" aria-modal="true" aria-labelledby="timeTitle"><h2 id="timeTitle">Select time</h2><p class="mut">Available from 4:00 PM to 11:00 PM</p><div class="time-display" id="timeDisp">4:00 PM</div><div class="time-heads"><span>Hour</span><span>Minute</span><span>AM / PM</span></div><div class="time-wheels"><div class="time-col" id="timeHours" tabindex="0" role="listbox" aria-label="Hour"></div><div class="time-col" id="timeMinutes" tabindex="0" role="listbox" aria-label="Minute"></div><div class="time-col" id="timeAmPm" tabindex="0" role="listbox" aria-label="AM or PM"></div></div><div class="tb"><button class="b" id="timeCancel" type="button">Cancel</button><button class="b p" id="timeConfirm" type="button">OK</button></div></div></div>
 <script>
 'use strict';
 const KEY='dcms_simple_v1',$=s=>document.querySelector(s);
@@ -93,8 +115,13 @@ function calc(from,to){const ids=D.rests.map(r=>r.id),rows={};ids.forEach(i=>row
 const rt=(c,i)=>c.rows[i].w+c.rows[i].p;
 function outward(p){p=norm(p);return /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(p)?p.slice(0,-3):p}
 function pcFind(p){const o=outward(p);if(!o)return null;const h=D.pcs.find(x=>norm(x.code)===o);return h?{area:o,charge:h.charge,listed:true}:{area:o,charge:D.s.defPc,listed:false}}
-function shiftCalc(a,b){if(!a||!b)return{err:'Enter the start and finish times.'};const t=x=>{const p=x.split(':');return p[0]*60+ +p[1]};
- let m=t(b)-t(a);if(m===0)return{err:'Start and finish cannot be the same.'};const over=m<0;if(over)m+=1440;return{mins:m,over}}
+function shiftCalc(a,b,old){if(!a||!b)return{err:'Enter the start and finish times.'};
+ const legacy=!!old&&a===old.start&&b===old.end; /* untouched older records may hold times outside the new range */
+ if(!legacy&&(!validTime(a)||!validTime(b)))return{err:'Times must be between 4:00 PM and 11:00 PM.'};
+ const t=x=>{const p=x.split(':');return p[0]*60+ +p[1]};
+ let m=t(b)-t(a);if(m===0)return{err:'Start and finish cannot be the same.'};
+ if(m<0&&!legacy)return{err:'Finish time must be later than the start time.'};
+ const over=m<0;if(over)m+=1440;return{mins:m,over}}
 
 /* ---------- App shell ---------- */
 const S={page:'home',date:iso(new Date())},E={s:null,o:null};
@@ -107,14 +134,50 @@ function render(){
  $('#main').innerHTML=(ok?'':'<div class="warn"><b>Your browser is blocking saving.</b> Download this file and open it straight from your computer or phone in Chrome or Safari (not inside a preview window or private tab). Until then, use Settings → Export backup.</div>')+P[S.page]();
  if(P[S.page+'Init'])P[S.page+'Init']()}
 
-const tOpts=()=>{let h='<option value="">Select time</option>';for(let i=0;i<96;i++){const m=(720+i*15)%1440,hh=Math.floor(m/60),mm=String(m%60).padStart(2,'0');h+=`<option value="${String(hh).padStart(2,'0')}:${mm}">${hh%12||12}:${mm} ${hh<12?'AM':'PM'}</option>`}return h};
-function setSel(id,v){const e=$('#'+id);if(![...e.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=o.textContent=v;e.appendChild(o)}e.value=v}
+const IH=44;
+let TP={target:null,hour:4,minute:0,ampm:'PM'};
+function timeText(v){if(!v)return 'Select time';const [h,m]=v.split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`}
+function validTime(v){if(!/^\d{2}:\d{2}$/.test(v))return false;const [h,m]=v.split(':').map(Number);return h>=16&&h<=23&&m>=0&&m<=59&&(h<23||m===0)}
+function timeParts(v){if(validTime(v)){const [h,m]=v.split(':').map(Number);TP.hour=h%12||12;TP.minute=m;TP.ampm='PM'}else{TP.hour=4;TP.minute=0;TP.ampm='PM'}}
+const WH=()=>({h:$('#timeHours'),m:$('#timeMinutes'),a:$('#timeAmPm')});
+function wheel(el,items,pick){
+ el._items=items;el._pick=pick;
+ el.innerHTML='<div class="pad"></div>'+items.map((x,i)=>`<div class="it" role="option" data-i="${i}">${x.l}</div>`).join('')+'<div class="pad"></div>';
+ el.querySelectorAll('.it').forEach(n=>n.onclick=()=>{const i=+n.dataset.i;if(!items[i].dis)wheelTo(el,i,true)});
+ el.onscroll=()=>{clearTimeout(el._t);el._t=setTimeout(()=>settle(el),90)};
+ el.onkeydown=e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();const d=e.key==='ArrowDown'?1:-1;let i=wheelIdx(el)+d;while(items[i]&&items[i].dis)i+=d;if(items[i])wheelTo(el,i,true)}}
+function wheelIdx(el){return Math.max(0,Math.min(el._items.length-1,Math.round(el.scrollTop/IH)))}
+function wheelTo(el,i,smooth){el.scrollTo({top:i*IH,behavior:smooth?'smooth':'auto'})}
+function settle(el){let i=wheelIdx(el);const it=el._items;
+ if(it[i].dis){let k=1,j=-1;while(j<0&&(i-k>=0||i+k<it.length)){if(it[i-k]&&!it[i-k].dis)j=i-k;else if(it[i+k]&&!it[i+k].dis)j=i+k;k++}if(j>=0){wheelTo(el,j,true);i=j}else return}
+ el._pick(it[i].v)}
+function syncPicker(){const w=WH(),at11=TP.hour===11;
+ if(at11&&TP.minute!==0){TP.minute=0;wheelTo(w.m,0,true)}
+ w.m._items.forEach(x=>x.dis=at11&&x.v!==0);
+ [[w.h,TP.hour],[w.m,TP.minute],[w.a,TP.ampm]].forEach(([el,cur])=>el.querySelectorAll('.it').forEach((n,i)=>{const x=el._items[i];n.classList.toggle('sel',x.v===cur);n.classList.toggle('dis',!!x.dis)}));
+ $('#timeDisp').textContent=`${TP.hour}:${String(TP.minute).padStart(2,'0')} ${TP.ampm}`}
+function buildPicker(){const w=WH();
+ wheel(w.h,Array.from({length:8},(_,i)=>({l:String(i+4),v:i+4})),v=>{TP.hour=v;syncPicker()});
+ wheel(w.m,Array.from({length:60},(_,i)=>({l:String(i).padStart(2,'0'),v:i})),v=>{TP.minute=v;syncPicker()});
+ wheel(w.a,[{l:'AM',v:'AM',dis:true},{l:'PM',v:'PM'}],v=>{TP.ampm=v;syncPicker()});
+ wheelTo(w.h,TP.hour-4,false);wheelTo(w.m,TP.minute,false);wheelTo(w.a,1,false);syncPicker()}
+function openTimePicker(id){TP.target=id;timeParts($('#'+id).dataset.value||'');
+ $('#timeTitle').textContent=id==='hs'?'Start time':'Finish time';
+ const m=$('#timeModal');m.classList.add('show');m.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';buildPicker()}
+function closeTimePicker(){const m=$('#timeModal');m.classList.remove('show');m.setAttribute('aria-hidden','true');document.body.style.overflow='';TP.target=null}
+function confirmTime(){const w=WH();['h','m','a'].forEach(k=>{clearTimeout(w[k]._t)});
+ if(TP.ampm!=='PM'||TP.hour<4||TP.hour>11||(TP.hour===11&&TP.minute!==0))return toast('Choose a time between 4:00 PM and 11:00 PM.','err');
+ const v=String(TP.hour+12).padStart(2,'0')+':'+String(TP.minute).padStart(2,'0');
+ if(!validTime(v))return toast('Choose a time between 4:00 PM and 11:00 PM.','err');
+ setSel(TP.target,v);closeTimePicker();$('#hr').textContent=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TP.target)closeTimePicker()});
+function setSel(id,v){const e=$('#'+id);e.dataset.value=v;e.textContent=timeText(v)}
 /* ---------- Home ---------- */
 P.home=()=>`<div class="top"><div><h1>${esc(rn(D.s.main))}: delivery costs</h1><p class="mut" id="dl"></p></div><input type="date" id="dt" value="${S.date}" aria-label="Date"></div>
 <div class="two">
 <section class="pn"><h2>Add hours</h2>
  <label class="fl">Driver<select id="hn"><option value="">Select driver</option>${D.drivers.map(d=>`<option value="${esc(d.name)}">${esc(d.name)}</option>`).join('')}</select></label>${D.drivers.length?'':'<p class="mut">No drivers yet. <a href="#" onclick="go(\'settings\');return false" style="color:var(--warm)">Add drivers in Settings</a>.</p>'}
- <div class="row"><label class="fl">Start<select id="hs">${tOpts()}</select></label><label class="fl">Finish<select id="he">${tOpts()}</select></label></div>
+ <div class="row"><label class="fl">Start<button type="button" class="time-btn" id="hs" data-value="" onclick="openTimePicker('hs')">Select time</button></label><label class="fl">Finish<button type="button" class="time-btn" id="he" data-value="" onclick="openTimePicker('he')">Select time</button></label></div>
  <div class="res" id="hr"></div>
  <div class="tb"><button class="b p" id="hc">Calculate</button><button class="b" id="hv">Save shift</button><button class="b" id="hx" hidden>Cancel edit</button></div></section>
 <section class="pn"><h2>Add postcode orders</h2>
@@ -125,15 +188,15 @@ P.home=()=>`<div class="top"><div><h1>${esc(rn(D.s.main))}: delivery costs</h1><
 </div><div id="out"></div>`;
 P.homeInit=()=>{
  $('#dt').onchange=e=>{if(e.target.value){S.date=e.target.value;clearS();clearO();refresh()}};
- $('#hc').onclick=()=>{const r=shiftCalc($('#hs').value,$('#he').value);$('#hr').textContent=r.err||`${(r.mins/60).toFixed(2)} h × ${G(E.s?D.shifts.find(x=>x.id===E.s).rate:D.s.rate)} = ${G(Math.round(r.mins*(E.s?D.shifts.find(x=>x.id===E.s).rate:D.s.rate)/60))}${r.over?' (after midnight)':''}`};
- $('#hv').onclick=saveShift;$('#hx').onclick=clearS;$('#ov').onclick=saveOrder;$('#ox').onclick=clearO;
+ $('#hc').onclick=()=>{const r=shiftCalc($('#hs').dataset.value,$('#he').dataset.value,E.s&&D.shifts.find(x=>x.id===E.s));$('#hr').textContent=r.err||`${(r.mins/60).toFixed(2)} h × ${G(E.s?D.shifts.find(x=>x.id===E.s).rate:D.s.rate)} = ${G(Math.round(r.mins*(E.s?D.shifts.find(x=>x.id===E.s).rate:D.s.rate)/60))}${r.over?' (after midnight)':''}`};
+ $('#hv').onclick=saveShift;$('#hx').onclick=clearS;$('#ov').onclick=saveOrder;$('#ox').onclick=clearO;$('#timeCancel').onclick=closeTimePicker;$('#timeConfirm').onclick=confirmTime;$('#timeModal').onclick=e=>{if(e.target.id==='timeModal')closeTimePicker()};
  ['op','oq','or'].forEach(i=>$('#'+i).oninput=ordPreview);refresh()};
-function clearS(){E.s=null;['hn','hs','he'].forEach(i=>$('#'+i).value='');$('#hr').textContent='';$('#hv').textContent='Save shift';$('#hx').hidden=true}
+function clearS(){E.s=null;$('#hn').value='';['hs','he'].forEach(i=>setSel(i,''));$('#hr').textContent='';$('#hv').textContent='Save shift';$('#hx').hidden=true}
 function clearO(){E.o=null;$('#op').value='';$('#oq').value=1;$('#orr').textContent='';$('#ov').textContent='Add orders';$('#ox').hidden=true}
 function saveShift(){const name=$('#hn').value.trim();if(!name)return toast('Enter the driver name.','err');
- const r=shiftCalc($('#hs').value,$('#he').value);if(r.err)return toast(r.err,'err');
- const old=E.s&&D.shifts.find(x=>x.id===E.s),rate=old?old.rate:D.s.rate,wages=Math.round(r.mins*rate/60);
- const rec={id:old?old.id:uid(),date:S.date,name,start:$('#hs').value,end:$('#he').value,mins:r.mins,rate,wages};
+ const old=E.s&&D.shifts.find(x=>x.id===E.s),r=shiftCalc($('#hs').dataset.value,$('#he').dataset.value,old);if(r.err)return toast(r.err,'err');
+ const rate=old?old.rate:D.s.rate,wages=Math.round(r.mins*rate/60);
+ const rec={id:old?old.id:uid(),date:S.date,name,start:$('#hs').dataset.value,end:$('#he').dataset.value,mins:r.mins,rate,wages};
  if(old)Object.assign(old,rec);else D.shifts.push(rec);save();const w=G(wages);clearS();refresh();toast('Shift saved: '+name+' '+w)}
 function ordCalc(){const p=$('#op').value.trim(),q=Number($('#oq').value);
  if(!p)return{err:'Enter the postcode.'};if(!Number.isInteger(q)||q<1)return{err:'Orders must be a whole number, 1 or more.'};
@@ -153,7 +216,7 @@ function refresh(){const c=calc(S.date,S.date);$('#dl').textContent=fdl(S.date);
  $('#out').innerHTML=`<div class="cards">${[['All driver hours',hm(c.hrs)],['Your wages share',G(c.rows[D.s.main].w)],['Your postcode charges',G(c.rows[D.s.main].p)],['YOU OWE TODAY',G(rt(c,D.s.main))]].map(x=>`<div class="card"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
  <section class="pn"><h2>What each restaurant owes</h2>${table(['Restaurant','Shared wages','Own postcode charges','Total payable'],[...c.ids.map(i=>[(i===D.s.main?'★ ':'')+esc(rn(i)),G(c.rows[i].w),G(c.rows[i].p),'<b style="color:var(--warm)">'+G(rt(c,i))+'</b>']),{gt:1,c:['All restaurants',G(c.wages),G(c.pc),G(c.total)]}],'')}
  <p class="mut">Driver wages are split equally between the restaurants. Postcode charges are never shared.</p></section>
- <section class="pn"><h2>Hours worked</h2>${table(['Driver','Start','Finish','Hours','Calculation','Wages',''],c.sh.map(s=>[esc(s.name),s.start,s.end,hm(s.mins),(s.mins/60).toFixed(2)+' h × '+G(s.rate),G(s.wages),btn('Shift',s.id)]),'No hours added for this date yet.')}</section>
+ <section class="pn"><h2>Hours worked</h2>${table(['Driver','Start','Finish','Hours','Calculation','Wages',''],c.sh.map(s=>[esc(s.name),timeText(s.start),timeText(s.end),hm(s.mins),(s.mins/60).toFixed(2)+' h × '+G(s.rate),G(s.wages),btn('Shift',s.id)]),'No hours added for this date yet.')}</section>
  <section class="pn"><h2>Postcode orders</h2>${table(['Restaurant','Postcode','Orders','Price each','Total',''],c.od.map(o=>[esc(rn(o.rid)),esc(o.postcode),o.qty,G(o.charge),G(o.total),btn('Order',o.id)]),'No postcode orders for this date yet.')}</section>`}
 
 /* ---------- History ---------- */
@@ -162,7 +225,13 @@ P.history=()=>{const t=calc(H.from,H.to),ds=days();
  return `<div class="top"><div><h1>${esc(rn(D.s.main))}: history</h1><p class="mut">${fd(H.from)} to ${fd(H.to)}</p></div><div class="tb noprint"><input type="date" value="${H.from}" onchange="H.from=this.value;render()" style="width:auto"><input type="date" value="${H.to}" onchange="H.to=this.value;render()" style="width:auto"><button class="b" onclick="csv()">Export CSV</button><button class="b" onclick="print()">Print</button></div></div>
  <div class="cards">${[['All driver hours',hm(t.hrs)],['Your wages share',G(t.rows[D.s.main].w)],['Your postcode charges',G(t.rows[D.s.main].p)],['YOU OWE (period)',G(rt(t,D.s.main))]].map(x=>`<div class="card"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
  <section class="pn"><h2>Each restaurant, this period</h2>${table(['Restaurant','Shared wages','Orders','Postcode charges','Total payable'],t.ids.map(i=>[esc(rn(i)),G(t.rows[i].w),t.rows[i].q,G(t.rows[i].p),'<b style="color:var(--warm)">'+G(rt(t,i))+'</b>']),'')}</section>
- <section class="pn"><h2>Day by day</h2>${table(['Date','Hours','Wages',...t.ids.map(i=>esc(rn(i))),'Postcode','Total',''],ds.map(d=>{const c=calc(d,d);return[fd(d),hm(c.hrs),G(c.wages),...t.ids.map(i=>G(c.rows[i]?rt(c,i):0)),G(c.pc),G(c.total),`<button class="b sm" onclick="S.date='${d}';go('home')">Open</button><button class="b sm d" onclick="delDay('${d}')">Delete</button>`]}),'No records in this period.')}</section>`};
+ <section class="pn"><h2>Day by day</h2>${table(['Date','Hours','Wages',...t.ids.map(i=>esc(rn(i))),'Postcode','Total',''],ds.map(d=>{const c=calc(d,d);return[fd(d),hm(c.hrs),G(c.wages),...t.ids.map(i=>G(c.rows[i]?rt(c,i):0)),G(c.pc),G(c.total),`<button class="b sm" onclick="S.date='${d}';go('home')">Open</button><button class="b sm" onclick="printReceipt('${d}')">Print receipt</button><button class="b sm d" onclick="delDay('${d}')">Delete</button>`]}),'No records in this period.')}</section>`};
+function printReceipt(d){
+ const shop=D.s.main,c=calc(d,d),r=c.rows[shop]||{w:0,p:0},wages=r.w,del=r.p,total=wages+del;
+ const w=window.open('','_blank');if(!w){toast('Allow pop-ups to print the receipt.','err');return}
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receipt - ${esc(rn(shop))} - ${d}</title><style>@page{size:80mm auto;margin:0}*{box-sizing:border-box}html,body{width:80mm;margin:0;padding:0;background:#fff}body{padding:4mm 4mm 10mm;font:14px/1.4 "Courier New",Courier,monospace;color:#000}.c{text-align:center}h1{font-size:18px;margin:0 0 2px;text-transform:uppercase}.sep{border-top:1px dashed #000;margin:8px 0}.r{display:flex;justify-content:space-between;gap:8px;margin:6px 0}.t{font-size:18px;font-weight:bold}button{display:block;margin:14px auto 0;padding:8px 16px;font:inherit}@media print{button{display:none}}</style></head><body><div class="c"><h1>${esc(rn(shop))}</h1><div>Delivery receipt</div><div>${fd(d)}</div></div><div class="sep"></div><div class="r"><span>Shared wages</span><span>${G(wages)}</span></div><div class="r"><span>Delivery charges</span><span>${G(del)}</span></div><div class="sep"></div><div class="r t"><span>TOTAL</span><span>${G(total)}</span></div><div class="sep"></div><button onclick="window.print()">Print receipt</button></body></html>`);
+ w.document.close();w.focus();setTimeout(()=>w.print(),250);
+}
 function delDay(d){if(confirm('Delete ALL hours and orders for '+fd(d)+'?')){D.shifts=D.shifts.filter(s=>s.date!==d);D.orders=D.orders.filter(o=>o.date!==d);save();render()}}
 function csv(){const q=x=>'"'+String(x).replace(/"/g,'""')+'"',p=v=>(v/100).toFixed(2),t=calc(H.from,H.to);
  const l=[['Restaurant','Shared wages','Postcode orders','Postcode charges','Total'],...t.ids.map(i=>[rn(i),p(t.rows[i].w),t.rows[i].q,p(t.rows[i].p),p(rt(t,i))]),[],['Date','Hours','Wages','Postcode charges','Total'],...days().reverse().map(d=>{const c=calc(d,d);return[d,(c.hrs/60).toFixed(2),p(c.wages),p(c.pc),p(c.total)]})];
