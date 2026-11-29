@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Delivery Charges</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&display=swap" rel="stylesheet">
-<link rel="icon" type="image/png" href="favicon1.png">
 <style>
 :root{--bg:#211A13;--brown:#382A1B;--bronze:#75501F;--gold:#C18B35;--warm:#E0AE55;--panel:#141414;--tx2:#C5C0B8}
 *{box-sizing:border-box}
@@ -63,11 +62,12 @@ tr.gt td{color:var(--warm);font-weight:700;font-size:1.05rem}
 'use strict';
 const KEY='dcms_simple_v1',$=s=>document.querySelector(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const def=()=>({s:{biz:'Delivery Charges',rate:900,defPc:null,logo:''},rests:['Restaurant A','Restaurant B','Restaurant C'].map(n=>({id:uid(),name:n})),pcs:[],shifts:[],orders:[]});
+const def=()=>{const r=['Restaurant A','Restaurant B','Restaurant C'].map(n=>({id:uid(),name:n}));return{s:{biz:'Delivery Charges',rate:900,defPc:null,logo:'',main:r[0].id},rests:r,drivers:[],pcs:[],shifts:[],orders:[]}};
+function fix(){if(!Array.isArray(D.drivers))D.drivers=[];if(!D.rests.some(r=>r.id===D.s.main))D.s.main=D.rests[0].id}
 let ok=true;
 function load(){try{localStorage.setItem('_t','1');localStorage.removeItem('_t')}catch(e){ok=false;return def()}
  try{const j=JSON.parse(localStorage.getItem(KEY)),d=def();if(j&&j.s)return{...d,...j,s:{...d.s,...j.s}}}catch(e){}return def()}
-let D=load();
+let D=load();fix();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D));ok=true}catch(e){ok=false}stat()}
 function stat(){const e=$('#st');e.textContent=ok?'✓ Saved on this device':'⚠ Not saving';e.className=ok?'':'bad'}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -107,16 +107,18 @@ function render(){
  $('#main').innerHTML=(ok?'':'<div class="warn"><b>Your browser is blocking saving.</b> Download this file and open it straight from your computer or phone in Chrome or Safari (not inside a preview window or private tab). Until then, use Settings → Export backup.</div>')+P[S.page]();
  if(P[S.page+'Init'])P[S.page+'Init']()}
 
+const tOpts=()=>{let h='<option value="">Select time</option>';for(let i=0;i<96;i++){const m=(720+i*15)%1440,hh=Math.floor(m/60),mm=String(m%60).padStart(2,'0');h+=`<option value="${String(hh).padStart(2,'0')}:${mm}">${hh%12||12}:${mm} ${hh<12?'AM':'PM'}</option>`}return h};
+function setSel(id,v){const e=$('#'+id);if(![...e.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=o.textContent=v;e.appendChild(o)}e.value=v}
 /* ---------- Home ---------- */
-P.home=()=>`<div class="top"><div><h1>Today's delivery costs</h1><p class="mut" id="dl"></p></div><input type="date" id="dt" value="${S.date}" aria-label="Date"></div>
+P.home=()=>`<div class="top"><div><h1>${esc(rn(D.s.main))}: delivery costs</h1><p class="mut" id="dl"></p></div><input type="date" id="dt" value="${S.date}" aria-label="Date"></div>
 <div class="two">
 <section class="pn"><h2>Add hours</h2>
- <label class="fl">Driver name<input id="hn" list="dn" autocomplete="off" placeholder="e.g. John"><datalist id="dn">${[...new Set(D.shifts.map(s=>s.name))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
- <div class="row"><label class="fl">Start<input type="time" id="hs"></label><label class="fl">Finish<input type="time" id="he"></label></div>
+ <label class="fl">Driver<select id="hn"><option value="">Select driver</option>${D.drivers.map(d=>`<option value="${esc(d.name)}">${esc(d.name)}</option>`).join('')}</select></label>${D.drivers.length?'':'<p class="mut">No drivers yet. <a href="#" onclick="go(\'settings\');return false" style="color:var(--warm)">Add drivers in Settings</a>.</p>'}
+ <div class="row"><label class="fl">Start<select id="hs">${tOpts()}</select></label><label class="fl">Finish<select id="he">${tOpts()}</select></label></div>
  <div class="res" id="hr"></div>
  <div class="tb"><button class="b p" id="hc">Calculate</button><button class="b" id="hv">Save shift</button><button class="b" id="hx" hidden>Cancel edit</button></div></section>
 <section class="pn"><h2>Add postcode orders</h2>
- <label class="fl">Restaurant<select id="or">${D.rests.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select></label>
+ <label class="fl">Restaurant<select id="or">${D.rests.map(r=>`<option value="${r.id}"${r.id===D.s.main?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
  <div class="row"><label class="fl">Postcode<input id="op" placeholder="TR14 8AB" autocomplete="off"></label><label class="fl">Orders<input type="number" id="oq" min="1" step="1" value="1"></label></div>
  <div class="res" id="orr"></div>
  <div class="tb"><button class="b p" id="ov">Add orders</button><button class="b" id="ox" hidden>Cancel edit</button></div></section>
@@ -142,14 +144,14 @@ function ordPreview(){const r=ordCalc();$('#orr').textContent=r.err||`${r.f.area
 function saveOrder(){const r=ordCalc();if(r.err)return toast(r.err,'err');const old=E.o&&D.orders.find(x=>x.id===E.o);
  const rec={id:old?old.id:uid(),date:S.date,rid:$('#or').value,postcode:$('#op').value.trim(),area:r.f.area,listed:r.f.listed,qty:r.q,charge:r.ch,total:r.total};
  if(old)Object.assign(old,rec);else D.orders.push(rec);save();clearO();refresh();toast('Orders saved: '+G(rec.total))}
-function editShift(id){const s=D.shifts.find(x=>x.id===id);E.s=id;$('#hn').value=s.name;$('#hs').value=s.start;$('#he').value=s.end;$('#hv').textContent='Update shift';$('#hx').hidden=false;scrollTo(0,0);$('#hc').click()}
+function editShift(id){const s=D.shifts.find(x=>x.id===id);E.s=id;setSel('hn',s.name);setSel('hs',s.start);setSel('he',s.end);$('#hv').textContent='Update shift';$('#hx').hidden=false;scrollTo(0,0);$('#hc').click()}
 function editOrder(id){const o=D.orders.find(x=>x.id===id);E.o=id;$('#or').value=o.rid;$('#op').value=o.postcode;$('#oq').value=o.qty;$('#ov').textContent='Update orders';$('#ox').hidden=false;scrollTo(0,0);ordPreview()}
 function delShift(id){if(confirm('Delete this shift?')){D.shifts=D.shifts.filter(x=>x.id!==id);save();refresh()}}
 function delOrder(id){if(confirm('Delete this order entry?')){D.orders=D.orders.filter(x=>x.id!==id);save();refresh()}}
 function refresh(){const c=calc(S.date,S.date);$('#dl').textContent=fdl(S.date);
  const btn=(n,id)=>`<button class="b sm" onclick="edit${n}('${id}')">Edit</button><button class="b sm d" onclick="del${n}('${id}')">Delete</button>`;
- $('#out').innerHTML=`<div class="cards">${[['Driver hours',hm(c.hrs)],['Driver wages',G(c.wages)],['Postcode charges',G(c.pc)],['Total to pay',G(c.total)]].map(x=>`<div class="card"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
- <section class="pn"><h2>What each restaurant owes</h2>${table(['Restaurant','Shared wages','Own postcode charges','Total payable'],[...c.ids.map(i=>[esc(rn(i)),G(c.rows[i].w),G(c.rows[i].p),'<b style="color:var(--warm)">'+G(rt(c,i))+'</b>']),{gt:1,c:['All restaurants',G(c.wages),G(c.pc),G(c.total)]}],'')}
+ $('#out').innerHTML=`<div class="cards">${[['All driver hours',hm(c.hrs)],['Your wages share',G(c.rows[D.s.main].w)],['Your postcode charges',G(c.rows[D.s.main].p)],['YOU OWE TODAY',G(rt(c,D.s.main))]].map(x=>`<div class="card"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
+ <section class="pn"><h2>What each restaurant owes</h2>${table(['Restaurant','Shared wages','Own postcode charges','Total payable'],[...c.ids.map(i=>[(i===D.s.main?'★ ':'')+esc(rn(i)),G(c.rows[i].w),G(c.rows[i].p),'<b style="color:var(--warm)">'+G(rt(c,i))+'</b>']),{gt:1,c:['All restaurants',G(c.wages),G(c.pc),G(c.total)]}],'')}
  <p class="mut">Driver wages are split equally between the restaurants. Postcode charges are never shared.</p></section>
  <section class="pn"><h2>Hours worked</h2>${table(['Driver','Start','Finish','Hours','Calculation','Wages',''],c.sh.map(s=>[esc(s.name),s.start,s.end,hm(s.mins),(s.mins/60).toFixed(2)+' h × '+G(s.rate),G(s.wages),btn('Shift',s.id)]),'No hours added for this date yet.')}</section>
  <section class="pn"><h2>Postcode orders</h2>${table(['Restaurant','Postcode','Orders','Price each','Total',''],c.od.map(o=>[esc(rn(o.rid)),esc(o.postcode),o.qty,G(o.charge),G(o.total),btn('Order',o.id)]),'No postcode orders for this date yet.')}</section>`}
@@ -157,8 +159,8 @@ function refresh(){const c=calc(S.date,S.date);$('#dl').textContent=fdl(S.date);
 /* ---------- History ---------- */
 const days=()=>[...new Set([...D.shifts,...D.orders].map(x=>x.date))].filter(d=>d>=H.from&&d<=H.to).sort().reverse();
 P.history=()=>{const t=calc(H.from,H.to),ds=days();
- return `<div class="top"><div><h1>History</h1><p class="mut">${fd(H.from)} to ${fd(H.to)}</p></div><div class="tb noprint"><input type="date" value="${H.from}" onchange="H.from=this.value;render()" style="width:auto"><input type="date" value="${H.to}" onchange="H.to=this.value;render()" style="width:auto"><button class="b" onclick="csv()">Export CSV</button><button class="b" onclick="print()">Print</button></div></div>
- <div class="cards">${[['Hours',hm(t.hrs)],['Driver wages',G(t.wages)],['Postcode charges',G(t.pc)],['Total',G(t.total)]].map(x=>`<div class="card"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
+ return `<div class="top"><div><h1>${esc(rn(D.s.main))}: history</h1><p class="mut">${fd(H.from)} to ${fd(H.to)}</p></div><div class="tb noprint"><input type="date" value="${H.from}" onchange="H.from=this.value;render()" style="width:auto"><input type="date" value="${H.to}" onchange="H.to=this.value;render()" style="width:auto"><button class="b" onclick="csv()">Export CSV</button><button class="b" onclick="print()">Print</button></div></div>
+ <div class="cards">${[['All driver hours',hm(t.hrs)],['Your wages share',G(t.rows[D.s.main].w)],['Your postcode charges',G(t.rows[D.s.main].p)],['YOU OWE (period)',G(rt(t,D.s.main))]].map(x=>`<div class="card"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
  <section class="pn"><h2>Each restaurant, this period</h2>${table(['Restaurant','Shared wages','Orders','Postcode charges','Total payable'],t.ids.map(i=>[esc(rn(i)),G(t.rows[i].w),t.rows[i].q,G(t.rows[i].p),'<b style="color:var(--warm)">'+G(rt(t,i))+'</b>']),'')}</section>
  <section class="pn"><h2>Day by day</h2>${table(['Date','Hours','Wages',...t.ids.map(i=>esc(rn(i))),'Postcode','Total',''],ds.map(d=>{const c=calc(d,d);return[fd(d),hm(c.hrs),G(c.wages),...t.ids.map(i=>G(c.rows[i]?rt(c,i):0)),G(c.pc),G(c.total),`<button class="b sm" onclick="S.date='${d}';go('home')">Open</button><button class="b sm d" onclick="delDay('${d}')">Delete</button>`]}),'No records in this period.')}</section>`};
 function delDay(d){if(confirm('Delete ALL hours and orders for '+fd(d)+'?')){D.shifts=D.shifts.filter(s=>s.date!==d);D.orders=D.orders.filter(o=>o.date!==d);save();render()}}
@@ -168,6 +170,8 @@ function csv(){const q=x=>'"'+String(x).replace(/"/g,'""')+'"',p=v=>(v/100).toFi
 
 /* ---------- Settings ---------- */
 P.settings=()=>`<div class="top"><h1>Settings</h1></div>
+<section class="pn"><h2>My shop</h2><label class="fl">Main shop (the one this app focuses on)<select id="sm" onchange="D.s.main=this.value;save();toast('Main shop set')">${D.rests.map(r=>`<option value="${r.id}"${r.id===D.s.main?' selected':''}>${esc(r.name)}</option>`).join('')}</select></label><p class="mut">Home and History show how much this shop owes. Rename the shops further down.</p></section>
+<section class="pn"><h2>Delivery drivers</h2><label class="fl">Driver name<input id="dn1" placeholder="e.g. John"></label><button class="b p" onclick="addDrv()">Add driver</button>${table(['Name',''],D.drivers.map(d=>[esc(d.name),`<button class="b sm" onclick="editDrv('${d.id}')">Rename</button><button class="b sm d" onclick="delDrv('${d.id}')">Delete</button>`]),'No drivers yet.')}<p class="mut">These names appear in the driver dropdown on Home. Past shifts keep the name they were saved with.</p></section>
 <section class="pn"><h2>Hourly rate</h2><div class="two"><label class="fl">Driver hourly rate (£)<input id="sr" type="number" min="0" step="0.01" value="${(D.s.rate/100).toFixed(2)}"></label>
 <label class="fl">Business name<input id="sn" value="${esc(D.s.biz)}"></label></div>
 <p class="mut">A new rate applies to hours you add from now on. Past shifts keep the rate they were saved with.</p><button class="b p" onclick="saveSet()">Save</button></section>
@@ -180,6 +184,9 @@ ${table(['Postcode','Charge',''],D.pcs.slice().sort((a,b)=>a.code.localeCompare(
 <section class="pn"><h2>Logo and backup</h2><label class="fl">Business logo<input type="file" accept="image/*" onchange="logo(this.files[0])"></label>
 <div class="tb">${D.s.logo?'<button class="b" onclick="D.s.logo=\'\';save();render()">Remove logo</button>':''}<button class="b p" onclick="dl('delivery-backup-'+iso(new Date())+'.json',JSON.stringify(D),'application/json')">Export backup</button>
 <button class="b" onclick="$('#imp').click()">Import backup</button><input id="imp" type="file" accept=".json" hidden onchange="imp(this.files[0]);this.value=''"><button class="b d" onclick="clr()">Clear all data</button></div></section>`;
+function addDrv(){const n=$('#dn1').value.trim();if(!n)return toast('Enter the driver name.','err');if(D.drivers.some(d=>d.name.toLowerCase()===n.toLowerCase()))return toast('That driver already exists.','err');D.drivers.push({id:uid(),name:n});save();render();toast(n+' added')}
+function editDrv(id){const d=D.drivers.find(x=>x.id===id),v=prompt('New name',d.name);if(v===null)return;const n=v.trim();if(!n)return toast('Name cannot be empty.','err');d.name=n;save();render()}
+function delDrv(id){if(confirm('Remove this driver from the list? Past shifts are kept.')){D.drivers=D.drivers.filter(d=>d.id!==id);save();render()}}
 function saveSet(){const r=pen($('#sr').value),n=$('#sn').value.trim();if(isNaN(r)||r<0)return toast('Enter a valid hourly rate.','err');if(!n)return toast('Enter a business name.','err');D.s.rate=r;D.s.biz=n;save();render();toast('Saved')}
 function saveRests(){const v=[...document.querySelectorAll('.rnm')];if(v.some(i=>!i.value.trim()))return toast('Names cannot be empty.','err');v.forEach(i=>D.rests.find(r=>r.id===i.dataset.id).name=i.value.trim());save();render();toast('Names saved')}
 function addPc(){const c=norm($('#pc').value),g=pen($('#pg').value);if(!/^[A-Z]{1,2}\d[A-Z\d]?$/.test(c))return toast('Enter a postcode area such as TR14.','err');if(isNaN(g)||g<0)return toast('Enter a valid charge.','err');
@@ -190,7 +197,7 @@ function saveDef(v){if(v===''){D.s.defPc=null}else{const g=pen(v);if(isNaN(g)||g
 function logo(f){if(!f)return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,256/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);D.s.logo=c.toDataURL('image/png');save();render()};im.onerror=()=>toast('Not a usable image.','err');im.src=fr.result};fr.readAsDataURL(f)}
 function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result),I=Number.isInteger;
  if(!(j&&j.s&&Array.isArray(j.rests)&&j.rests.length&&Array.isArray(j.pcs)&&Array.isArray(j.shifts)&&Array.isArray(j.orders)&&j.shifts.every(s=>s.id&&s.date&&I(s.wages)&&I(s.mins))&&j.orders.every(o=>o.id&&o.date&&I(o.total)&&I(o.qty))&&j.pcs.every(p=>p.id&&p.code&&I(p.charge))&&j.rests.every(x=>x.id&&x.name)))throw 0;
- if(confirm('Replace ALL current data with this backup?')){const d=def();D={...d,...j,s:{...d.s,...j.s}};save();render();toast('Backup restored')}}catch(e){toast('Not a valid backup. Nothing was changed.','err')}};r.readAsText(f)}
+ if(confirm('Replace ALL current data with this backup?')){const d=def();D={...d,...j,s:{...d.s,...j.s}};fix();save();render();toast('Backup restored')}}catch(e){toast('Not a valid backup. Nothing was changed.','err')}};r.readAsText(f)}
 function clr(){if(prompt('This deletes everything. Type DELETE to continue.')==='DELETE'){D=def();save();render();toast('All data cleared')}}
 render();
 </script>
